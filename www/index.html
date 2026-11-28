@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>حاسبة الملف الحلقي | Toroid Coil Designer (Offline)</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --card-2: #f8fafc;
+      --fg: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --ok: #047857;
+      --ok-bg: #ecfdf5;
+      --warn: #b91c1c;
+      --warn-bg: #fef2f2;
+      --core-fill: #e5e7eb;
+      --core-stroke: #6b7280;
+      --radius: 14px;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0f172a;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-soft: #1e3a8a;
+      --ok: #34d399;
+      --ok-bg: #064e3b;
+      --warn: #f87171;
+      --warn-bg: #7f1d1d;
+      --core-fill: #334155;
+      --core-stroke: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.45;
+    }
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .brand small {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    button, select, input {
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-bottom: 12px;
+      padding-bottom: 2px;
+    }
+    .tab-btn {
+      flex: 1 0 auto;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+    }
+    .kpi-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-val.ok { color: var(--ok); }
+    .kpi-val.warn { color: var(--warn); }
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+    }
+    .alert-ok { background: var(--ok-bg); color: var(--ok); }
+    .alert-warn { background: var(--warn-bg); color: var(--warn); }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 860px) {
+      .layout { grid-template-columns: 1.05fr 1fr; align-items: start; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .card h2 {
+      margin: 0 0 10px 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .field {
+      display: grid;
+      grid-template-columns: 1fr 120px;
+      align-items: center;
+      gap: 8px;
+    }
+    .field.full {
+      grid-template-columns: 1fr;
+    }
+    .field label {
+      font-size: 0.85rem;
+      color: var(--fg);
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card-2);
+      color: var(--fg);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .field select { text-align: right; }
+    .mode-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .radio-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .svg-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      font-size: 0.78rem;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--card-2);
+      font-weight: 700;
+      color: var(--muted);
+    }
+    tr.row-ok { background: var(--ok-bg); }
+    tr.row-warn { background: var(--warn-bg); }
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+    .sub-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="22" fill="none" stroke="#eab308" stroke-width="14"/>
+          <circle cx="32" cy="32" r="29" fill="none" stroke="#4b5563" stroke-width="2"/>
+          <circle cx="32" cy="32" r="15" fill="none" stroke="#4b5563" stroke-width="2"/>
+          <g stroke="#b45309" stroke-width="2.4" stroke-linecap="round">
+            <line x1="32" y1="3" x2="32" y2="17"/>
+            <line x1="32" y1="47" x2="32" y2="61"/>
+            <line x1="3" y1="32" x2="17" y2="32"/>
+            <line x1="47" y1="32" x2="61" y2="32"/>
+            <line x1="11" y1="11" x2="21" y2="21"/>
+            <line x1="43" y1="43" x2="53" y2="53"/>
+            <line x1="53" y1="11" x2="43" y2="21"/>
+            <line x1="21" y1="43" x2="11" y2="53"/>
+          </g>
+        </svg>
+        <div>
+          <h1>حاسبة الملف الحلقي | Toroid Coil Designer</h1>
+          <small>تعمل على الموبايل والحاسوب بدون إنترنت (Offline)</small>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn" id="btn-theme">المظهر | Theme</button>
+        <button type="button" class="btn" id="btn-save">حفظ | Save</button>
+        <button type="button" class="btn" id="btn-reset">افتراضي | Reset</button>
+        <button type="button" class="btn btn-primary" id="btn-export-layers">تصدير CSV</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="design">التصميم والحساب | Design</button>
+      <button type="button" class="tab-btn" data-tab="compare">مقارنة جميع القلوب | Compare Cores</button>
+      <button type="button" class="tab-btn" data-tab="help">شرح القوائم | Help</button>
+    </div>
+
+    <section id="view-design" class="view active">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">اللفات / الطبقات | Turns</div><div class="kpi-val" id="k-turns">—</div></div>
+        <div class="kpi"><div class="kpi-label">أقصى تيار مسموح | Max Safe I</div><div class="kpi-val" id="k-safe">—</div></div>
+        <div class="kpi"><div class="kpi-label">إشباع القلب | Core Isat (Pk/RMS)</div><div class="kpi-val" id="k-isat">—</div></div>
+        <div class="kpi"><div class="kpi-label">أقصى تردد موصى | Max Freq</div><div class="kpi-val" id="k-fmax">—</div></div>
+        <div class="kpi"><div class="kpi-label">الضياع الأومي | Ohmic Loss</div><div class="kpi-val" id="k-pcu">—</div></div>
+        <div class="kpi"><div class="kpi-label">الضياع الإعصاري | Eddy Loss</div><div class="kpi-val" id="k-peddy">—</div></div>
+        <div class="kpi"><div class="kpi-label">الحثية والمقاومة | L &amp; R_AC</div><div class="kpi-val" id="k-ind">—</div></div>
+        <div class="kpi"><div class="kpi-label">الوزن (نحاس / قلب) | Mass</div><div class="kpi-val" id="k-mass">—</div></div>
+      </div>
+
+      <div id="status-banner" class="alert-box alert-ok">—</div>
+
+      <div class="layout">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="card">
+            <h2>1. أبعاد القلب والسلك والطبقات | Geometry &amp; Winding</h2>
+            <div class="field-grid">
+              <div class="field"><label for="in-id">القطر الداخلي | Inner Dia. ID (mm)</label><input id="in-id" type="number" step="0.01" value="14.5"></div>
+              <div class="field"><label for="in-od">القطر الخارجي | Outer Dia. OD (mm)</label><input id="in-od" type="number" step="0.01" value="26.9"></div>
+              <div class="field"><label for="in-h">ارتفاع القلب | Core Height H (mm)</label><input id="in-h" type="number" step="0.01" value="14.6"></div>
+              <div class="field full">
+                <label for="in-awg">مقاس الشعيرة القياسي | Standard Wire Gauge</label>
+                <select id="in-awg"></select>
+              </div>
+              <div class="field"><label for="in-bare">قطر النحاس للشعيرة | Strand Bare (mm)</label><input id="in-bare" type="number" step="0.001" value="1.20"></div>
+              <div class="field"><label for="in-dw">القطر المعزول للشعيرة | Strand Ins. dw (mm)</label><input id="in-dw" type="number" step="0.01" value="1.30"></div>
+              <div class="field"><label for="in-strands">عدد الأسلاك المتوازية | Parallel Strands (n)</label><input id="in-strands" type="number" step="1" min="1" value="1"></div>
+              <div class="field"><label for="in-ins">سمك العازل بين الطبقات | Tape t (mm)</label><input id="in-ins" type="number" step="0.05" min="0" value="0"></div>
+              <div class="field"><label for="in-kp">معامل الرصّ | Packing Factor kp (0.4–1)</label><input id="in-kp" type="number" step="0.01" min="0.4" max="1" value="0.90"></div>
+              <div class="field"><label for="in-shuttle">قطر مكوك اللف | Shuttle Dia. (mm)</label><input id="in-shuttle" type="number" step="0.5" min="0" value="0"></div>
+              <div class="field"><label for="in-j">كثافة التيار | Current Density (A/mm²)</label><input id="in-j" type="number" step="0.5" min="0.5" value="4.5"></div>
+            </div>
+
+            <div class="mode-group">
+              <strong style="font-size:0.86rem;">أسلوب حساب الطبقات | Winding Mode:</strong>
+              <label class="radio-row"><input type="radio" name="wmode" value="by_turns" checked> عدد لفات مستهدف (يدعم طبقة أخيرة جزئية) | Target Turns</label>
+              <div class="field"><label for="in-turns">عدد اللفات المطلوب | Target Turns</label><input id="in-turns" type="number" step="1" min="1" value="54"></div>
+
+              <label class="radio-row"><input type="radio" name="wmode" value="by_layers"> عدد طبقات محدد (يقبل كسوراً مثل 2.5) | Fixed Layers</label>
+              <div class="field"><label for="in-layers">عدد الطبقات | Layer Count</label><input id="in-layers" type="number" step="0.1" min="0.1" value="2.5"></div>
+
+              <label class="radio-row"><input type="radio" name="wmode" value="auto_max"> أقصى عدد طبقات ممكن حتى حد المكوك | Auto Max Layers</label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>2. مادة القلب والتردد | Core Material &amp; Frequency</h2>
+            <div class="field-grid">
+              <div class="field full">
+                <label for="in-mat">نوع القلب التجاري | Commercial Core Material</label>
+                <select id="in-mat"></select>
+                <div id="mat-note" class="sub-note"></div>
+              </div>
+              <div class="field"><label for="in-freq">تردد العمل المستهدف | Target Freq (Hz)</label><input id="in-freq" type="number" step="50" min="0" value="25000"></div>
+              <div class="field"><label for="in-iop">تيار التشغيل RMS (0 = تلقائي) | Op. I (A)</label><input id="in-iop" type="number" step="0.1" min="0" value="0"></div>
+              <div class="field"><label for="in-bsat">كثافة الإشباع | Saturation Bsat (T)</label><input id="in-bsat" type="number" step="0.01" min="0.05" value="1.00"></div>
+              <div class="field"><label for="in-mue">النفاذية الفعالة | Permeability (μe)</label><input id="in-mue" type="number" step="1" min="1" value="75"></div>
+              <div class="field"><label for="in-kstack">معامل الترصيص | Stacking Factor</label><input id="in-kstack" type="number" step="0.01" min="0.1" max="1" value="1.00"></div>
+              <div class="field"><label for="in-al">معامل AL مخصص (0 = تلقائي) | Custom AL (nH/N²)</label><input id="in-al" type="number" step="0.5" min="0" value="124"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="card">
+            <h2>المقطع الهندسي للفتحة | Core Cross-Section</h2>
+            <div class="svg-wrap">
+              <svg id="toroid-svg" viewBox="0 0 260 220" width="260" height="220" aria-label="توزيع الطبقات داخل الفتحة"></svg>
+              <div id="svg-legend" class="legend"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>تفاصيل الطبقات (تشمل الطبقة الجزئية) | Layer Breakdown</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الطبقة</th>
+                    <th>ID المتاح</th>
+                    <th>السعة</th>
+                    <th>اللفات</th>
+                    <th>الاكتمال</th>
+                    <th>التراكمي</th>
+                    <th>إجمالي السلك</th>
+                  </tr>
+                </thead>
+                <tbody id="layers-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-compare" class="view">
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0;">مقارنة جميع القلوب التجارية (13 نوعاً) | Compare All Cores</h2>
+          <button type="button" class="btn btn-primary" id="btn-export-compare">تصدير جدول المقارنة CSV لـ Excel</button>
+        </div>
+        <div id="comp-summary" class="sub-note" style="margin-bottom:8px;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>نوع القلب التجاري</th>
+                <th>Bsat (T)</th>
+                <th>μe</th>
+                <th>أقصى تردد</th>
+                <th>حالة التردد</th>
+                <th>الحثية (mH)</th>
+                <th>Isat RMS (A)</th>
+                <th>تيار آمن (A)</th>
+                <th>ضياع أومي (W)</th>
+                <th>ضياع إعصاري (W)</th>
+                <th>وزن القلب (g)</th>
+                <th>الوزن الكلي (g)</th>
+              </tr>
+            </thead>
+            <tbody id="comp-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-help" class="view">
+      <div class="card">
+        <h2>دليل المصطلحات والاستخدام (العربية / English)</h2>
+        <p><strong>1. الطبقة الأخيرة غير المكتملة (Partial Last Layer):</strong> في وضع <em>Target Turns</em> يملأ البرنامج الطبقات الكاملة ويضع الباقي في الطبقة الأخيرة مع حساب نسبتها وطولها الفعلي؛ وفي وضع <em>Fixed Layers</em> يمكنك كتابة كسر مثل <code>2.5</code>.</p>
+        <p><strong>2. الأسلاك المتوازية (Parallel Strands n):</strong> عند زيادة <code>n</code> إلى 2 أو 3 مع شعيرات أرفع، يتضاعف التيار المسموح للسلك وتنخفض مقاومة القشرة السطحية (Skin Effect) عند الترددات العالية.</p>
+        <p><strong>3. الفرق بين Core Isat و Max Safe I:</strong> تيار الإشباع يعتمد على القلب وعدد اللفات فقط، بينما <strong>أقصى تيار مسموح (Max Safe I)</strong> هو الأقل بين قدرة السلك الحرارية وتيار إشباع القلب.</p>
+        <p><strong>4. التردد والضياعات (Frequency &amp; Eddy Loss):</strong> ينبهك البرنامج فوراً إذا تجاوز تردد العمل الحد الموصى للقلب، ويحسب الضياعات الأومية ($I^2 R_{\text{AC}}$) والتيارات الإعصارية حسب سماكة الصفيحة/الشريط والمقاومة النوعية.</p>
+        <p><strong>5. التصدير إلى Excel والعمل بدون إنترنت:</strong> جميع ملفات CSV المصدّرة تستخدم ترميز <code>UTF-8 BOM</code> لتفتح باللغة العربية مباشرة في Excel على الحاسوب والموبايل، ويمكنك حفظ هذه الصفحة على هاتفك وفتحها في أي وقت دون إنترنت.</p>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const MU_0 = 4 * Math.PI * 1e-7;
+    const RHO_CU = 1.724e-8;
+    const DENS_CU = 8.96;
+    const COLORS = ["#2575fc", "#16a34a", "#d97706", "#7c3aed", "#0891b2", "#65a30d", "#db2777", "#475569"];
+
+    const CORE_MATERIALS = [
+      { name: "حديد مسحوق -26 | Iron Powder Mix -26 (Yellow-White)", bsat: 1.00, mu_e: 75, k_stack: 1.00, d_lam: 0.050, rho: 1.0e-2, dens: 7.10, f_max: 50000, note: "موانع DC وخوانق الطباخ التحريضي (حتى ~50 kHz)" },
+      { name: "حديد مسحوق -52 | Iron Powder Mix -52 (Green-Blue)", bsat: 1.00, mu_e: 75, k_stack: 1.00, d_lam: 0.040, rho: 2.0e-2, dens: 7.10, f_max: 100000, note: "خسائر قلب أقل من -26 (حتى ~100 kHz)" },
+      { name: "سيندست | Sendust / Kool Mμ (FeSiAl - 60)", bsat: 1.05, mu_e: 60, k_stack: 1.00, d_lam: 0.035, rho: 5.0e-2, dens: 6.80, f_max: 200000, note: "تيار مستمر مرتفع وخسائر منخفضة (حتى ~200 kHz)" },
+      { name: "هاي فلكس | High Flux (50% Ni-Fe Powder)", bsat: 1.50, mu_e: 60, k_stack: 1.00, d_lam: 0.035, rho: 3.0e-2, dens: 8.20, f_max: 150000, note: "أعلى كثافة تدفق للمساحيق (حتى ~150 kHz)" },
+      { name: "إم بي بي | MPP (Molypermalloy - 125)", bsat: 0.75, mu_e: 125, k_stack: 1.00, d_lam: 0.025, rho: 8.0e-2, dens: 8.40, f_max: 300000, note: "أقل خسائر واستقرار حراري عالٍ (حتى ~300 kHz)" },
+      { name: "أمورفوس حديدي | Fe-Amorphous (Metglas 2605SA1)", bsat: 1.56, mu_e: 5000, k_stack: 0.82, d_lam: 0.025, rho: 1.3e-6, dens: 7.18, f_max: 20000, note: "نواة غير متبلورة بخسائر منخفضة (حتى ~20 kHz)" },
+      { name: "أمورفوس بفجوة هوائية | Gapped Fe-Amorphous (DC/PFC)", bsat: 1.56, mu_e: 100, k_stack: 0.82, d_lam: 0.025, rho: 1.3e-6, dens: 7.18, f_max: 30000, note: "نواة غير متبلورة لتيار DC عالٍ (حتى ~30 kHz)" },
+      { name: "أمورفوس كوبالت | Co-Amorphous (2714A / Vitrovac)", bsat: 0.57, mu_e: 50000, k_stack: 0.78, d_lam: 0.020, rho: 1.4e-6, dens: 7.59, f_max: 100000, note: "نفاذية فائقة (حتى ~100 kHz)" },
+      { name: "نانو كريستالين | Nanocrystalline (Vitroperm)", bsat: 1.20, mu_e: 20000, k_stack: 0.78, d_lam: 0.018, rho: 1.15e-6, dens: 7.35, f_max: 150000, note: "مرشحات التوافق المشترك (حتى ~150 kHz)" },
+      { name: "فولاذ سيليكوني موجه | CRGO Silicon Steel (M4/M6)", bsat: 1.80, mu_e: 2000, k_stack: 0.95, d_lam: 0.27, rho: 4.7e-7, dens: 7.65, f_max: 400, note: "محولات القدرة 50/60Hz (حتى ~400 Hz)" },
+      { name: "فولاذ سيليكوني غير موجه | CRNGO Silicon Steel", bsat: 1.60, mu_e: 1200, k_stack: 0.95, d_lam: 0.50, rho: 4.5e-7, dens: 7.70, f_max: 250, note: "ترددات منخفضة 50/60Hz (حتى ~250 Hz)" },
+      { name: "فيريت قدرة MnZn | MnZn Ferrite (N87 / PC40)", bsat: 0.39, mu_e: 2200, k_stack: 1.00, d_lam: 0.010, rho: 2.0, dens: 4.80, f_max: 500000, note: "محولات SMPS عالية التردد (حتى ~500 kHz)" },
+      { name: "فيريت NiZn | NiZn Ferrite (Material 43 / 61)", bsat: 0.30, mu_e: 800, k_stack: 1.00, d_lam: 0.005, rho: 1.0e5, dens: 4.70, f_max: 10000000, note: "ترددات RF ومرشحات EMI (حتى ~10 MHz)" }
+    ];
+
+    const AWG_LIST = [
+      { label: "مخصص (يدوي) | Custom", bare: 1.20, ins: 1.30 },
+      { label: "AWG 12 (2.05 / 2.16 mm)", bare: 2.053, ins: 2.16 },
+      { label: "AWG 14 (1.63 / 1.73 mm)", bare: 1.628, ins: 1.73 },
+      { label: "AWG 16 (1.29 / 1.38 mm)", bare: 1.291, ins: 1.38 },
+      { label: "AWG 18 (1.02 / 1.11 mm)", bare: 1.024, ins: 1.11 },
+      { label: "AWG 20 (0.81 / 0.89 mm)", bare: 0.812, ins: 0.89 },
+      { label: "AWG 22 (0.64 / 0.71 mm)", bare: 0.644, ins: 0.71 },
+      { label: "AWG 24 (0.51 / 0.57 mm)", bare: 0.511, ins: 0.57 },
+      { label: "AWG 26 (0.40 / 0.46 mm)", bare: 0.405, ins: 0.46 },
+      { label: "AWG 28 (0.32 / 0.37 mm)", bare: 0.321, ins: 0.37 },
+      { label: "AWG 30 (0.25 / 0.30 mm)", bare: 0.255, ins: 0.30 }
+    ];
+
+    const $ = id => document.getElementById(id);
+    let lastData = null;
+    let lastCompare = [];
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function fmtFreq(hz) {
+      if (hz >= 1e6) return `${(hz / 1e6).toFixed(2)} MHz`;
+      if (hz >= 1e3) return `${(hz / 1e3).toFixed(1)} kHz`;
+      return `${Math.round(hz)} Hz`;
+    }
+
+    function calcToroid(p) {
+      const strands = Math.max(1, Math.round(p.strands));
+      const layers = [];
+      let curId = p.id, curOd = p.od, curH = p.h;
+      let totalTurns = 0, totalPathMm = 0, remTarget = p.targetTurns;
+      const maxIter = p.mode === "by_layers"
+        ? Math.floor(p.targetLayers) + (p.targetLayers - Math.floor(p.targetLayers) > 1e-6 ? 1 : 0)
+        : 100;
+
+      for (let k = 1; k <= maxIter; k++) {
+        const dc = curId - p.dw;
+        let cap = 0;
+        if (curId > 2 * p.dw && dc > p.dw) {
+          const ratio = p.dw / dc;
+          if (ratio < 1) {
+            cap = Math.max(0, Math.floor((Math.PI / (strands * Math.asin(ratio))) * p.kp));
+          }
+        }
+        if (cap <= 0) {
+          if (p.mode === "by_layers") {
+            layers.push({ layer: k, startId: curId, cap: 0, turns: 0, fill: 0, cum: totalTurns, lenM: 0, fits: false, partial: false });
+            const step = 2 * (p.dw + p.ins);
+            curId -= step; curOd += step; curH += step;
+            continue;
+          }
+          break;
+        }
+        let turns = cap;
+        if (p.mode === "by_turns") {
+          if (remTarget <= 0) break;
+          turns = Math.min(cap, remTarget);
+          remTarget -= turns;
+        } else if (p.mode === "by_layers" && k > Math.floor(p.targetLayers)) {
+          const frac = p.targetLayers - Math.floor(p.targetLayers);
+          turns = Math.max(1, Math.round(cap * frac));
+        }
+        const partial = turns < cap;
+        const fill = (turns / cap) * 100;
+        const radialW = (curOd - curId) / 2;
+        const meanTurnMm = 2 * (radialW + curH) + Math.PI * p.dw;
+        const pathM = (turns * meanTurnMm) / 1000;
+        totalTurns += turns;
+        totalPathMm += turns * meanTurnMm;
+        layers.push({ layer: k, startId: curId, cap, turns, fill, cum: totalTurns, lenM: pathM * strands, fits: true, partial });
+
+        const step = 2 * (p.dw + p.ins);
+        curId -= step; curOd += step; curH += step;
+        if (p.mode === "by_turns" && remTarget <= 0) break;
+        if (p.mode === "auto_max" && p.shuttle > 0 && curId < p.shuttle) break;
+      }
+
+      const actualLayers = layers.filter(r => r.turns > 0).length;
+      const remId = Math.max(0, curId + (actualLayers > 0 ? 2 * p.ins : 0));
+      const fillPct = p.id > 0 ? Math.max(0, Math.min(100, (1 - Math.pow(remId / p.id, 2)) * 100)) : 0;
+
+      const coilPathM = totalPathMm / 1000;
+      const totalWireM = coilPathM * strands;
+      const strandAreaMm2 = Math.PI * Math.pow(p.bare / 2, 2);
+      const totalAreaMm2 = strandAreaMm2 * strands;
+      const totalAreaM2 = totalAreaMm2 * 1e-6;
+      const rDc = totalAreaM2 > 0 ? (RHO_CU * coilPathM / totalAreaM2) : 0;
+      const copperG = (totalAreaMm2 * 0.01) * (coilPathM * 100) * DENS_CU;
+      const iWireRms = totalAreaMm2 * p.j;
+
+      const aeMm2 = ((p.od - p.id) / 2) * p.h * p.kStack;
+      const leMm = (p.od > p.id && p.id > 0) ? (Math.PI * (p.od - p.id)) / Math.log(p.od / p.id) : 1;
+      const aeM2 = aeMm2 * 1e-6;
+      const leM = leMm * 1e-3;
+      const coreG = ((aeMm2 * leMm) / 1000) * p.dens;
+      const alH = p.al > 0 ? p.al * 1e-9 : (MU_0 * p.mu_e * aeM2) / leM;
+      const indMh = alH * Math.pow(totalTurns, 2) * 1e3;
+      const iSatPk = (totalTurns > 0 && alH > 0) ? (p.bsat * aeM2) / (alH * totalTurns) : 0;
+      const iSatRms = iSatPk / Math.SQRT2;
+      const iSafeRms = totalTurns > 0 ? Math.min(iWireRms, iSatRms) : 0;
+      const iEval = p.iop > 0 ? p.iop : iSafeRms;
+
+      const skinMm = p.freq > 0 ? Math.sqrt(RHO_CU / (Math.PI * p.freq * MU_0)) * 1e3 : 1e6;
+      const rStrand = p.bare / 2;
+      let acFactor = 1;
+      if (skinMm < rStrand && rStrand > 0) {
+        const effA = Math.PI * (rStrand * rStrand - Math.pow(rStrand - skinMm, 2));
+        acFactor = effA > 0 ? strandAreaMm2 / effA : 1;
+      }
+      const rAc = rDc * acFactor;
+      const ohmicW = iEval * iEval * rAc;
+
+      const bPkOp = (aeM2 > 0 && totalTurns > 0) ? (alH * totalTurns * iEval * Math.SQRT2) / aeM2 : 0;
+      const bPkEff = Math.min(bPkOp, p.bsat);
+      const eddyW = (p.freq > 0 && p.rho > 0)
+        ? (Math.pow(Math.PI * bPkEff * p.freq * (p.dLam * 1e-3), 2) / (6 * p.rho)) * (aeM2 * leM)
+        : 0;
+
+      return {
+        layers, actualLayers, totalTurns, strands, remId, fillPct, totalWireM,
+        rDc, rAc, acFactor, copperG, coreG, totalG: copperG + coreG,
+        iWireRms, iSatPk, iSatRms, iSafeRms, iEval, indMh, ohmicW, eddyW,
+        limiting: iWireRms <= iSatRms ? "wire" : "core",
+        freqOk: p.freq <= p.fMax,
+        shuttleOk: p.shuttle <= 0 || remId >= p.shuttle,
+        unmet: p.mode === "by_turns" ? Math.max(0, remTarget) : 0
+      };
+    }
+
+    function readInputs() {
+      const mat = CORE_MATERIALS[$("in-mat").selectedIndex] || CORE_MATERIALS[0];
+      const mode = document.querySelector('input[name="wmode"]:checked').value;
+      return {
+        id: Math.max(1, parseFloat($("in-id").value) || 14.5),
+        od: Math.max(2, parseFloat($("in-od").value) || 26.9),
+        h: Math.max(1, parseFloat($("in-h").value) || 14.6),
+        bare: Math.max(0.05, parseFloat($("in-bare").value) || 1.2),
+        dw: Math.max(0.05, parseFloat($("in-dw").value) || 1.3),
+        strands: Math.max(1, parseInt($("in-strands").value, 10) || 1),
+        ins: Math.max(0, parseFloat($("in-ins").value) || 0),
+        kp: Math.min(1, Math.max(0.4, parseFloat($("in-kp").value) || 0.9)),
+        shuttle: Math.max(0, parseFloat($("in-shuttle").value) || 0),
+        j: Math.max(0.5, parseFloat($("in-j").value) || 4.5),
+        mode,
+        targetTurns: Math.max(1, parseInt($("in-turns").value, 10) || 54),
+        targetLayers: Math.max(0.1, parseFloat($("in-layers").value) || 2.5),
+        freq: Math.max(0, parseFloat($("in-freq").value) || 0),
+        iop: Math.max(0, parseFloat($("in-iop").value) || 0),
+        bsat: Math.max(0.05, parseFloat($("in-bsat").value) || mat.bsat),
+        mu_e: Math.max(1, parseFloat($("in-mue").value) || mat.mu_e),
+        kStack: Math.min(1, Math.max(0.1, parseFloat($("in-kstack").value) || mat.k_stack)),
+        al: Math.max(0, parseFloat($("in-al").value) || 0),
+        dLam: mat.d_lam,
+        rho: mat.rho,
+        dens: mat.dens,
+        fMax: mat.f_max,
+        matName: mat.name
+      };
+    }
+
+    function renderSvg(p, r) {
+      const svg = $("toroid-svg");
+      const ns = "http://www.w3.org/2000/svg";
+      svg.replaceChildren();
+      const cx = 130, cy = 110, outerR = 96;
+      const innerR = Math.max(32, outerR * (p.id / Math.max(p.od, p.id + 1)));
+      const scale = innerR / (p.id / 2);
+
+      const c1 = document.createElementNS(ns, "circle");
+      c1.setAttribute("cx", cx); c1.setAttribute("cy", cy); c1.setAttribute("r", outerR);
+      c1.setAttribute("fill", "var(--core-fill)"); c1.setAttribute("stroke", "var(--core-stroke)"); c1.setAttribute("stroke-width", "1.5");
+      svg.appendChild(c1);
+
+      const c2 = document.createElementNS(ns, "circle");
+      c2.setAttribute("cx", cx); c2.setAttribute("cy", cy); c2.setAttribute("r", innerR);
+      c2.setAttribute("fill", "var(--card)"); c2.setAttribute("stroke", "var(--core-stroke)"); c2.setAttribute("stroke-width", "1.5");
+      svg.appendChild(c2);
+
+      if (p.shuttle > 0 && (p.shuttle / 2) * scale < innerR) {
+        const sh = document.createElementNS(ns, "circle");
+        sh.setAttribute("cx", cx); sh.setAttribute("cy", cy); sh.setAttribute("r", (p.shuttle / 2) * scale);
+        sh.setAttribute("fill", "none"); sh.setAttribute("stroke", "var(--warn)"); sh.setAttribute("stroke-dasharray", "4 4");
+        svg.appendChild(sh);
+      }
+
+      const wireR = Math.max(2, (p.dw / 2) * scale);
+      const legend = $("svg-legend");
+      legend.replaceChildren();
+
+      r.layers.forEach((layer, idx) => {
+        if (!layer.fits || layer.turns <= 0) return;
+        const rL = (layer.startId / 2) * scale - wireR;
+        if (rL <= wireR) return;
+        const color = COLORS[idx % COLORS.length];
+        const frac = layer.cap > 0 ? Math.min(0.999, layer.turns / layer.cap) : 0.999;
+        const angle = frac * 2 * Math.PI;
+        const x1 = cx, y1 = cy - rL;
+        const x2 = cx + rL * Math.sin(angle), y2 = cy - rL * Math.cos(angle);
+        const largeArc = frac > 0.5 ? 1 : 0;
+
+        const path = document.createElementNS(ns, "path");
+        path.setAttribute("d", `M ${x1} ${y1} A ${rL} ${rL} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", color);
+        path.setAttribute("stroke-width", Math.max(2.5, wireR * 1.7));
+        svg.appendChild(path);
+
+        const badge = document.createElement("span");
+        badge.className = "legend-item";
+        badge.innerHTML = `<span class="dot" style="background:${color}"></span>ط${layer.layer}: ${layer.turns}/${layer.cap}${layer.partial ? " (جزئية)" : ""}`;
+        legend.appendChild(badge);
+      });
+
+      const txt = document.createElementNS(ns, "text");
+      txt.setAttribute("x", cx); txt.setAttribute("y", cy + 4);
+      txt.setAttribute("text-anchor", "middle"); txt.setAttribute("font-size", "12");
+      txt.setAttribute("fill", "var(--fg)");
+      txt.textContent = `متبقي ${r.remId.toFixed(1)} mm`;
+      svg.appendChild(txt);
+    }
+
+    function updateAll() {
+      const p = readInputs();
+      if (p.od <= p.id) return;
+      const r = calcToroid(p);
+      lastData = { p, r };
+
+      $("k-turns").textContent = `${r.totalTurns} (${r.actualLayers} ط${r.strands > 1 ? " ×" + r.strands : ""})`;
+      const safeEl = $("k-safe");
+      safeEl.textContent = `${r.iSafeRms.toFixed(2)} A (${r.limiting === "wire" ? "السلك" : "القلب"})`;
+      safeEl.className = "kpi-val " + (p.iop > r.iSafeRms || r.iWireRms < 0.25 * r.iSatRms ? "warn" : "ok");
+
+      $("k-isat").textContent = `${r.iSatPk.toFixed(1)} / ${r.iSatRms.toFixed(1)} A`;
+      const fEl = $("k-fmax");
+      fEl.textContent = fmtFreq(p.fMax);
+      fEl.className = "kpi-val " + (r.freqOk ? "ok" : "warn");
+
+      $("k-pcu").textContent = `${r.ohmicW.toFixed(2)} W (I=${r.iEval.toFixed(2)}A)`;
+      $("k-peddy").textContent = `${r.eddyW.toFixed(3)} W`;
+      $("k-ind").textContent = `${(r.indMh * 1000).toFixed(0)} µH | ${r.rAc.toFixed(3)} Ω`;
+      $("k-mass").textContent = `${r.copperG.toFixed(0)}g / ${r.coreG.toFixed(0)}g`;
+
+      const tbody = $("layers-tbody");
+      tbody.replaceChildren();
+      r.layers.forEach(row => {
+        const tr = document.createElement("tr");
+        const fillTxt = row.partial ? `${row.fill.toFixed(0)}% (جزئية)` : (row.fits ? "100%" : "لا يتسع");
+        tr.innerHTML = `<td>ط ${row.layer}</td><td>${row.startId.toFixed(2)}</td><td>${row.cap}</td><td>${row.fits ? row.turns : "—"}</td><td>${fillTxt}</td><td>${row.cum}</td><td>${row.lenM.toFixed(2)} m</td>`;
+        tbody.appendChild(tr);
+      });
+
+      const warns = [];
+      if (p.iop > r.iWireRms) warns.push(`تحذير حراري: تيار التشغيل (${p.iop} A) > قدرة السلك (${r.iWireRms.toFixed(2)} A)`);
+      else if (r.iWireRms < 0.25 * r.iSatRms) warns.push(`تنبيه السلك: أقصى تيار مسموح ${r.iWireRms.toFixed(2)} A (السلك رفيع مقارنة بالقلب ${r.iSatRms.toFixed(1)} A)`);
+      if (p.iop > r.iSatRms) warns.push(`تحذير إشباع: التيار يُشبع القلب (${r.iSatRms.toFixed(1)} A)`);
+      if (!r.freqOk) warns.push(`تجاوز التردد الموصى (${fmtFreq(p.fMax)})`);
+      if (r.unmet > 0) warns.push(`تبقّى ${r.unmet} لفة لم تتسع لها الفتحة`);
+      if (!r.shuttleOk) warns.push(`المتبقي (${r.remId.toFixed(1)} mm) أصغر من المكوك (${p.shuttle} mm)`);
+
+      const banner = $("status-banner");
+      if (warns.length) {
+        banner.className = "alert-box alert-warn";
+        banner.textContent = warns.join(" | ");
+      } else {
+        banner.className = "alert-box alert-ok";
+        banner.textContent = `التصميم متوازن | التردد مناسب | إجمالي السلك المطلوب: ${r.totalWireM.toFixed(2)} m | الوزن الكلي: ${r.totalG.toFixed(0)} g`;
+      }
+
+      renderSvg(p, r);
+      renderCompare(p);
+    }
+
+    function renderCompare(base) {
+      const tbody = $("comp-tbody");
+      tbody.replaceChildren();
+      lastCompare = CORE_MATERIALS.map(m => {
+        const res = calcToroid({ ...base, bsat: m.bsat, mu_e: m.mu_e, kStack: m.k_stack, dLam: m.d_lam, rho: m.rho, dens: m.dens, fMax: m.f_max, al: 0 });
+        return { m, res };
+      });
+      $("comp-summary").textContent = `مقارنة ${lastCompare.length} قلباً تجارياً عند ${fmtFreq(base.freq)} | أبعاد ${base.id}×${base.od}×${base.h} mm | ${base.strands}×${base.dw} mm`;
+      lastCompare.forEach(({ m, res }) => {
+        const tr = document.createElement("tr");
+        tr.className = res.freqOk ? "row-ok" : "row-warn";
+        tr.innerHTML = `<td style="text-align:right">${m.name}</td><td>${m.bsat.toFixed(2)}</td><td>${m.mu_e}</td><td>${fmtFreq(m.f_max)}</td><td>${res.freqOk ? "مناسب" : "تجاوز التردد"}</td><td>${res.indMh.toFixed(2)}</td><td>${res.iSatRms.toFixed(2)}</td><td>${res.iSafeRms.toFixed(2)}</td><td>${res.ohmicW.toFixed(3)}</td><td>${res.eddyW.toFixed(3)}</td><td>${res.coreG.toFixed(1)}</td><td>${res.totalG.toFixed(1)}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function downloadCsv(filename, rows) {
+      const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("تم تصدير ملف CSV بنجاح");
+    }
+
+    function init() {
+      const awgSel = $("in-awg");
+      AWG_LIST.forEach((item, i) => {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = item.label;
+        awgSel.appendChild(opt);
+      });
+      awgSel.addEventListener("change", () => {
+        const item = AWG_LIST[awgSel.selectedIndex];
+        if (awgSel.selectedIndex > 0) {
+          $("in-bare").value = item.bare;
+          $("in-dw").value = item.ins;
+          updateAll();
+        }
+      });
+
+      const matSel = $("in-mat");
+      CORE_MATERIALS.forEach((m, i) => {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = m.name;
+        matSel.appendChild(opt);
+      });
+      $("mat-note").textContent = CORE_MATERIALS[0].note;
+      matSel.addEventListener("change", () => {
+        const m = CORE_MATERIALS[matSel.selectedIndex];
+        $("in-bsat").value = m.bsat;
+        $("in-mue").value = m.mu_e;
+        $("in-kstack").value = m.k_stack;
+        $("in-al").value = 0;
+        $("mat-note").textContent = m.note;
+        updateAll();
+      });
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+          btn.classList.add("active");
+          $("view-" + btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      document.querySelectorAll("input").forEach(inp => {
+        inp.addEventListener("input", updateAll);
+      });
+      $("in-turns").addEventListener("focus", () => {
+        document.querySelector('input[name="wmode"][value="by_turns"]').checked = true;
+      });
+      $("in-layers").addEventListener("focus", () => {
+        document.querySelector('input[name="wmode"][value="by_layers"]').checked = true;
+      });
+
+      $("btn-theme").addEventListener("click", () => {
+        const dark = document.documentElement.getAttribute("data-theme") === "dark";
+        document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
+      });
+
+      $("btn-save").addEventListener("click", () => {
+        try {
+          localStorage.setItem("toroid_mobile_state", JSON.stringify(readInputs()));
+          showToast("تم حفظ الإعدادات على الجهاز");
+        } catch (e) {
+          showToast("تعذر الحفظ المحلي في هذا المتصفح");
+        }
+      });
+
+      $("btn-reset").addEventListener("click", () => {
+        $("in-id").value = 14.5; $("in-od").value = 26.9; $("in-h").value = 14.6;
+        $("in-bare").value = 1.20; $("in-dw").value = 1.30; $("in-strands").value = 1;
+        $("in-turns").value = 54; $("in-al").value = 124; $("in-freq").value = 25000;
+        $("in-iop").value = 0; $("in-mat").selectedIndex = 0;
+        updateAll();
+        showToast("تمت استعادة القيم الافتراضية");
+      });
+
+      $("btn-export-layers").addEventListener("click", () => {
+        if (!lastData) return;
+        const { p, r } = lastData;
+        const rows = [
+          ["Core", p.matName, "ID (mm)", p.id, "OD (mm)", p.od, "H (mm)", p.h],
+          ["Turns", r.totalTurns, "Safe I (A)", r.iSafeRms.toFixed(2), "Isat RMS (A)", r.iSatRms.toFixed(2), "L (mH)", r.indMh.toFixed(3)],
+          [],
+          ["Layer", "Available ID (mm)", "Capacity", "Turns", "Fill (%)", "Cumulative", "Total Wire (m)"]
+        ];
+        r.layers.forEach(x => rows.push([x.layer, x.startId.toFixed(2), x.cap, x.turns, x.fill.toFixed(1), x.cum, x.lenM.toFixed(2)]));
+        downloadCsv("toroid_layers.csv", rows);
+      });
+
+      $("btn-export-compare").addEventListener("click", () => {
+        if (!lastCompare.length) return;
+        const rows = [["Core Material", "Bsat (T)", "mu_e", "Max Freq", "Freq OK", "L (mH)", "Isat RMS (A)", "Safe I (A)", "Ohmic (W)", "Eddy (W)", "Core (g)", "Total (g)"]];
+        lastCompare.forEach(({ m, res }) => {
+          rows.push([m.name, m.bsat, m.mu_e, fmtFreq(m.f_max), res.freqOk ? "OK" : "Over", res.indMh.toFixed(3), res.iSatRms.toFixed(2), res.iSafeRms.toFixed(2), res.ohmicW.toFixed(4), res.eddyW.toFixed(4), res.coreG.toFixed(1), res.totalG.toFixed(1)]);
+        });
+        downloadCsv("toroid_cores_comparison.csv", rows);
+      });
+
+      try {
+        const saved = localStorage.getItem("toroid_mobile_state");
+        if (saved) {
+          const s = JSON.parse(saved);
+          if (s.id) $("in-id").value = s.id;
+          if (s.od) $("in-od").value = s.od;
+          if (s.h) $("in-h").value = s.h;
+        }
+      } catch (e) {}
+
+      updateAll();
+    }
+
+    init();
+  </script>
+</body>
+</html>
